@@ -50,8 +50,8 @@ A host's `PORTAINER_SERVER` must point at the server that lists it as an endpoin
 
 | Host | Directory | Agent | State / blocker |
 |---|---|---|---|
-| optiplex-three | `~/portainer-agent` | Answers `/ping`; version not checked (2026-12-11). Its server runs 2.45.5 | Went offline 2026-12-11 after being recreated from Portainer, then restored (see Gotchas). Confirm it runs 2.45.5. Port binding may still be bare `9001:9001`. `.env` may still have the unused `AGENT_VERSION=` line (harmless). |
-| smiddleware | `~/portainer-agent` | Answers `/ping`; version not checked (2026-12-11). Its server runs 2.45.5 | LAN-IP binding (2026-11-22). Confirm it runs 2.45.5. `PORTAINER_SERVER` (HTTP URL) works. Check whether the old directory is still there. |
+| optiplex-three | `~/portainer-agent` | 2.45.5, matches its server (checked 2026-12-11) | Up to date. Went offline 2026-12-11 after being recreated from Portainer, then restored (see Gotchas). Port binding may still be bare `9001:9001`. `.env` may still have the unused `AGENT_VERSION=` line (harmless). |
+| smiddleware | `~/portainer-agent` | 2.45.5, matches its server (checked 2026-12-11) | Up to date. LAN-IP binding (2026-11-22). `PORTAINER_SERVER` (HTTP URL) works. Check whether the old directory is still there. |
 | optiplex-two | n/a | — | Server host; its own endpoint uses the local socket, no agent needed for its own server. |
 | optiplex-docker | n/a | — | Server host. Unknown whether it runs an agent for the other server. |
 
@@ -82,11 +82,9 @@ A host's `PORTAINER_SERVER` must point at the server that lists it as an endpoin
 - **Compose filename is `.yml`** (template renamed from `.yaml` to match the script and hosts).
 
 ## Next steps
-1. **On optiplex-three and smiddleware:** run `./sync-portainer-agent.sh --dry-run`, then
-   `./sync-portainer-agent.sh` if the agent isn't on its server's version (2.45.5 for both as of
-   2026-12-11). If the host still has the script from before PR #41, download it from `main`
-   first. Confirm green in Portainer. On smiddleware, `rm -rf ~/docker-compose-scripts/portainer_agent` if it's still there.
-2. **optiplex-three:** optionally change its port line to `"<lan-ip>:9001:9001"` before that sync
+1. **smiddleware:** `rm -rf ~/docker-compose-scripts/portainer_agent` if it's still there. Both
+   agents were synced to 2.45.5 on 2026-12-11.
+2. **optiplex-three:** optionally change its port line to `"<lan-ip>:9001:9001"` before the next sync
    (the sync keeps it), and delete the unused `AGENT_VERSION=` line from `.env`.
 3. **Template:** log rotation added and `- /:/host` dropped (2026-11-22). Re-add the mount only if
    someone needs Portainer's host file browser.
@@ -102,6 +100,8 @@ A host's `PORTAINER_SERVER` must point at the server that lists it as an endpoin
   registration and allowlists that are tied to it.
 
 ## Gotchas
+- Check an agent's version from the LAN: `curl -sk -D - -o /dev/null https://<host>:9001/ping` and read the
+  `Portainer-Agent` header.
 - Don't recreate, stop or redeploy the agent from Portainer: it cuts Portainer's own connection
   and leaves the agent down. This is the likely cause of the 2026-12-11 outage on optiplex-three
   (`Stop container error: ... EOF`). Recover over SSH with `docker start portainer_agent`.
