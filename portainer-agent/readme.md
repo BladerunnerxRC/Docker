@@ -10,7 +10,7 @@ This folder has two files:
 | `docker-compose.yml`      | The compose template. The sync script sets its image tag to the server's version. |
 | `sync-portainer-agent.sh` | Downloads that template from GitHub and redeploys the agent on a host. |
 
-The list of hosts and their IPs is in `HOSTS.local.md`. That file is gitignored and exists only
+The list of hosts and their IPs is in `HANDOFF.local.md`. That file is gitignored and exists only
 on your own machine, because this repo is public.
 
 ## Rules for the compose file
@@ -143,6 +143,10 @@ rm -rf ~/docker-compose-scripts/portainer_agent
 
 ## Updating to a new version
 
+**Never recreate, stop or redeploy the agent from Portainer.** Portainer reaches the host through
+the agent, so stopping it cuts Portainer's own connection before the new container starts. The
+agent stays down, and Portainer can't bring it back. Run the sync script over SSH instead.
+
 1. Upgrade the Portainer server in its UI.
 2. On each host that server manages, preview the change, then apply it:
 
@@ -173,6 +177,7 @@ The job uses `--log`, which appends the output to `~/portainer-agent/sync.log`. 
 passes 512 KB it becomes `sync.log.1` and a new one starts, so at most two files are kept.
 Change the limit with `LOG_MAX_KB`. When the agent already matches the server, a run only
 checks `/ping`. Look for `[!]` lines in the log.
+
 ## sync-portainer-agent.sh
 
 The script runs these steps:
@@ -236,6 +241,25 @@ compose project, and prints the project and directory the container came from. R
 project afterwards, or a later `up` from there will cause the same conflict.
 
 ## Troubleshooting an offline endpoint
+
+### The agent was recreated or stopped from Portainer
+
+Portainer shows `Failed recreating container: Stop container error: ... EOF`, then
+`Unable to retrieve stacks` and `connect: connection refused` on port 9001. SSH into the host and
+start the agent:
+
+```bash
+docker start portainer_agent
+```
+
+If the container doesn't exist or doesn't stay up, recreate it:
+
+```bash
+cd ~/portainer-agent
+./sync-portainer-agent.sh --force
+```
+
+### Other causes
 
 The image has no shell, so `docker exec` doesn't work. Check from the host instead:
 
