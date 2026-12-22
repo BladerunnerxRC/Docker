@@ -524,7 +524,7 @@ Open the UI at:
 - `TZ`: Container timezone (`America/New_York`).
 - `PORT`: Internal port Borg UI listens on (`8081`).
 - `PUID` / `PGID`: User/group ID Borg UI runs as (`1024` / `100`).
-- `LOCAL_MOUNT_POINTS`: Comma-separated list of in-container paths Borg UI treats as local repo/restore locations (`/local,/restore`).
+- `LOCAL_MOUNT_POINTS`: Comma-separated list of in-container paths Borg UI treats as local repo/restore locations (`/local,/restore,/host`). `/host` is the host's `/`, which the "This machine" plan backs up.
 - `REDIS_HOST` / `REDIS_PORT`: Connection info for the `redis` archive-cache sidecar (`redis` / `6379`).
 
 ## Host Path Mounts
@@ -533,6 +533,7 @@ The compose file currently uses these host paths:
 
 | Host path | Container path | Mode | Purpose |
 | --- | --- | --- | --- |
+| `/` | `/host` | ![ro](https://img.shields.io/badge/ro-2563EB?style=flat-square) | Host root for the "This machine" plan |
 | `/srv/borg-source` | `/source/data` | ![ro](https://img.shields.io/badge/ro-2563EB?style=flat-square) | Backup source data |
 | `/opt/borg-ui-empty` | `/source/empty` | ![ro](https://img.shields.io/badge/ro-2563EB?style=flat-square) | Empty placeholder source |
 | `/mnt/backups/borgrepo` | `/local/shared` | ![rw](https://img.shields.io/badge/rw-D97706?style=flat-square) | Optiplex Borg repo |
@@ -630,6 +631,7 @@ Example cron flow:
 > [!CAUTION]
 > This container uses elevated settings (`/dev/fuse`, `SYS_ADMIN`, AppArmor unconfined). Restrict host access accordingly.
 
+- `/` is mounted read-only at `/host`, and `DAC_READ_SEARCH` lets "This machine" backups read every file in it, including `/etc/shadow` and SSH keys. Treat that repository and its passphrase as root-level secrets. Because the mount is read-only, "This machine" snapshots stay in the `borgui_data` volume.
 - `SYS_ADMIN` is required for FUSE-based repo mounting/browsing; the container's entrypoint also needs full default capabilities at startup (running as root) to `chown`/prepare `/home/borg` before dropping to the `PUID`/`PGID` user, so capabilities are not further restricted with `cap_drop`.
 - Borg repositories contain sensitive data. Protect `/mnt/backups/borgrepo` and the `/mnt/borg_<host>` shares with strict filesystem/NFS permissions.
 - The config export path (`/srv/borg-ui-config-export`) contains Borg UI's database, secret key, and SSH keys — treat it with the same care as the repos themselves.

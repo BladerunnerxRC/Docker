@@ -121,6 +121,35 @@ change). Check it before deleting.
 - Expected recurring warning: `FileChangedWarning` on the live `checkmk_checkmk-sites` volume
   (`var/check_mk/last_job_runs.mk`). Harmless; the `omd backup` archive is the consistent copy.
 
+## optiplex-docker full backup (set up 2026-12-22)
+Before this, only Borg UI's own data was protected on optiplex-docker.
+- Stack: host `/` mounted read-only at `/host`, `DAC_READ_SEARCH` added, `/host` in
+  `LOCAL_MOUNT_POINTS`. Redeployed in Portainer; startup log confirmed
+  `This machine backups can read every host file`.
+- Plan `Full-optiplex-docker-system Backup Plan` is Borg UI's built-in "This machine" plan,
+  renamed. Keep using that one: only it gets the read-all permission. These settings live in
+  Borg UI, not in this repo.
+- Repositories, in order: the built-in local one (`/data/this-machine`), then
+  `borg-repo-borgui-optiplex-docker` (`/local/shared/borg-repo-optiplex-docker`, on the NAS,
+  `repokey`).
+- Sources: `/data/self-backup` and, under `/host`, `etc`, `home`, `root`, `opt`, `srv`,
+  `usr/local/etc`, `var/lib/docker/volumes`.
+- Excludes: `**/borg.db`, `**/borg.db-wal`, `**/borg.db-shm`, `/data/this-machine`,
+  `**/this-machine`, `/host/var/lib/docker/volumes/borg-backup_borgui_cache`,
+  `/host/srv/borg-restore`, `/host/srv/manyfold/library_nas` (NAS mount, already copied
+  NAS-to-NAS).
+- **Before adding a network mount under a source folder, exclude it.** The first run started
+  copying the Manyfold library and was cancelled.
+- Daily 03:30 America/New_York (was hourly), lz4.
+- First run 2026-12-22 15:27: both copies completed, NAS archive 1.56 GB. The run shows
+  "Warnings" from the file-history index (it compared against an already pruned archive).
+
+Still to do:
+1. Save the Borg UI recovery kit and the new repository passphrase off this host.
+2. Test a restore from the NAS repository.
+3. Running databases are copied as they are. Add a prep script or dumps.
+4. No integrity check is scheduled for the new repository.
+
 ## Borg UI email notifications (set up 2026-10-20)
 Borg UI sends through Apprise, from `ktntom.utility@gmail.com` (Gmail app password) to
 `tasmith2@gmail.com`. Working URL, entered in Borg UI → Notifications:

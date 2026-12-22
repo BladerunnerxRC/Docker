@@ -8,7 +8,8 @@ services:
       PORT: "8081"
       PUID: "1024"
       PGID: "100"
-      LOCAL_MOUNT_POINTS: "/local,/restore"
+      # /host is optiplex-docker's own /, used by the "This machine" plan.
+      LOCAL_MOUNT_POINTS: "/local,/restore,/host"
 
       # Redis-backed archive cache for faster archive browsing.
       REDIS_HOST: redis
@@ -20,6 +21,10 @@ services:
     volumes:
       - borgui_data:/data
       - borgui_cache:/home/borg/.cache/borg
+
+      # Host root for "This machine". Not at /local, where the repos are mounted.
+      # No rslave: private propagation lets Docker keep submounts read-only too.
+      - /:/host:ro
 
       - /srv/borg-source:/source/data:ro
       - /opt/borg-ui-empty:/source/empty:ro
@@ -52,6 +57,8 @@ services:
 
     cap_add:
       - SYS_ADMIN
+      # Lets "This machine" backups (only) read root-only files.
+      - DAC_READ_SEARCH
 
     security_opt:
       - apparmor:unconfined
